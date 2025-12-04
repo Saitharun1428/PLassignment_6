@@ -17,8 +17,8 @@ bfs([(Node, Keys, Path)|Queue], Visited, Actions) :-
     findall(
         (Next, NewKeys, NewPath),
         (
-            % 1. Check for a valid move (undirected door)
-            (door(Node, Next); door(Next, Node)),
+            % 1. Find a connected room (Checking BOTH open and locked doors)
+            connected(Node, Next),
             
             % 2. Check if the door is passable (unlocked or have key)
             can_pass(Node, Next, Keys),
@@ -40,10 +40,20 @@ bfs([(Node, Keys, Path)|Queue], Visited, Actions) :-
     append(Queue, Children, NewQueue),
     bfs(NewQueue, NewVisited, Actions).
 
+% --- Helpers ---
+
+% Helper: Defines a connection regardless of lock status
+connected(A, B) :- door(A, B).
+connected(A, B) :- door(B, A).
+connected(A, B) :- locked_door(A, B, _).
+connected(A, B) :- locked_door(B, A, _).
+
 % Helper: Logic to check if a door is passable
+% Case 1: Door is not locked (it's a regular door)
 can_pass(A, B, _) :-
     \+ locked_door(A, B, _),
     \+ locked_door(B, A, _).
+% Case 2: Door is locked, but we have the key
 can_pass(A, B, Keys) :-
     (locked_door(A, B, Color); locked_door(B, A, Color)),
     member(Color, Keys).
